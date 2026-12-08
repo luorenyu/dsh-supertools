@@ -252,7 +252,7 @@ for (const reason of ['cancel', 'Escape', 'close', 'query', 'workspace', 'archiv
     const done = deferred(); const h = harness({recovery:() => done.promise}); await h.search(); h.click(h.result()); h.click(h.button('恢复并打开'));
     if (reason === 'cancel') h.click(h.button('取消'));
     else if (reason === 'Escape') h.key('Escape');
-    else if (reason === 'close') h.click(h.find(node => node.props['aria-label'] === '关闭 DeepSearch'));
+    else if (reason === 'close') h.click(h.find(node => node.props['aria-label'] === '关闭 DSH SuperTools'));
     else if (reason === 'query') h.input().props.onChange({target:{value:'changed'}});
     else if (reason === 'workspace') h.find(node => node.props['aria-label'] === '工作区范围').props.onChange({target:{value:'different'}});
     else if (reason === 'archived filter') h.checkbox('含归档').props.onChange({target:{checked:true}});
@@ -595,7 +595,7 @@ for (const reason of ['Escape', 'close button', 'shortcut', 'unmount', 'dispose'
   test('history cancels pending recording on ' + reason, async () => {
     const h = harness(); await h.open(); h.change('do not save'); h.advance(999);
     if (reason === 'Escape') h.key('Escape');
-    else if (reason === 'close button') h.click(h.find(node => node.props['aria-label'] === '关闭 DeepSearch'));
+    else if (reason === 'close button') h.click(h.find(node => node.props['aria-label'] === '关闭 DSH SuperTools'));
     else if (reason === 'shortcut') await h.open();
     else h[reason]();
     h.advance(2000); await h.tick();

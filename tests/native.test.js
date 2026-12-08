@@ -67,7 +67,7 @@ function harness({ready = Promise.resolve(), loadingOlder = false, entries = [{t
   function unmount() {for (const effect of effects) effect?.cleanup?.();for(const unsubscribe of stores) unsubscribe?.();mounted=false;}
   function flush() {if(dirty && mounted) render();}
   const tick = async()=>{for(let i=0;i<8;i++)await Promise.resolve();flush();};
-  return {...api,binding,panel,session,calls,references,registrations,observers,domEvents,highlights,timers,content,chat,row,render,unmount,flush,tick,
+  return {...api,ctx,binding,panel,session,calls,references,registrations,observers,domEvents,highlights,timers,content,chat,row,render,unmount,flush,tick,
     setContentAvailable(value){contentAvailable=value;},get dirty(){return dirty;},get tree(){return rendered;},fireMutations(){for(const observer of observers)if(observer.active)observer.callback();},
     expire(delay){for(const [id,timer]of [...timers])if(timer.delay===delay){timers.delete(id);timer.callback();}flush();},
     start(){api.beginJump({sessionId:'target',seq:7},'Needle');binding.set({key:'target'});}};
@@ -81,6 +81,16 @@ test('native open order, additive slot, shared auxiliary reference; no replaceme
   assert.equal(h.tree.tag,'div'); assert.equal(h.tree.children.some(child=>child?.tag==='SessionProvider'),false);
   h.clearIntent();assert.equal(h.references[0].releases,1);h.unmount();assert.equal(h.references[0].releases,1);
 });
+
+for (const service of ['slots', 'uiSession', 'layout', 'sessions']) {
+  test('missing '+service+' keeps native session open without starting exact navigation',()=>{
+    const h=harness();delete h.ctx[service];
+    assert.match(h.beginJump({sessionId:'target',seq:7},'Needle'),/不支持精确定位/);
+    assert.deepEqual(h.calls.filter(call=>call[0]==='open'),[['open','target']]);
+    assert.equal(h.getIntent(),null);assert.equal(h.references.length,0);assert.equal(h.timers.size,0);
+    assert.equal(h.binding.listeners.size,0);assert.equal(h.panel.listeners.size,0);
+  });
+}
 
 test('history completion changes a subscribed primitive snapshot and rerenders status', async () => {
   let resolve;const h=harness({ready:new Promise(done=>{resolve=done;})});h.start();h.render();

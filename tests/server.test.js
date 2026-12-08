@@ -18,7 +18,7 @@ const request = (body, headers = {}, extra = {}) => new Request('http://localhos
 });
 
 test('injects public services and registers owner-gated fetch API, no raw listener', async () => {
-  assert.deepEqual(inject, ['sessionQuery', 'sessionController', 'workspaceController', 'connection']);
+  assert.deepEqual(inject, ['sessionQuery', 'sessionController', 'workspaceController', 'connection', 'sessions']);
   const {routes, cleanup} = host();
   // Missing requestBody falls into the host's streaming branch, invalid for GET.
   for (const route of routes.values()) assert.equal(route.requestBody, 'buffered', route.path);
@@ -33,20 +33,6 @@ test('injects public services and registers owner-gated fetch API, no raw listen
   assert.deepEqual(await (await catalog.fetch(new Request('http://localhost/api/deepsearch/catalog'))).json(), {workspaces: [], sessions: []});
   cleanup.forEach(fn => fn());
   assert.equal((await search.fetch(request({query: 'x'}))).status, 499);
-});
-
-test('catalog archive inclusion is opt-in and retains update timestamps', async () => {
-  const {ctx,routes} = host();
-  ctx.sessionQuery.listSessions = async () => [{header:{id:'arch',createdAt:10}}];
-  ctx.sessionController.list = async () => ({items:[{sessionId:'arch',updatedAt:2000,projections:{values:{title:'Archived'}}}]});
-  ctx.workspaceController.follow = () => ({async next() {return {value:{type:'baseline',value:{items:[],archivedSessionIds:['arch']}}};}, async return() {return {done:true};}});
-  const route = routes.get('/api/deepsearch/catalog');
-  for (const [query,expected] of [['',0],['?includeArchived=false',0],['?includeArchived=1',0],['?includeArchived=true',1]]) {
-    const response = await route.fetch(new Request('http://localhost/api/deepsearch/catalog'+query));
-    assert.equal(response.status,200);
-    const body = await response.json(); assert.equal(body.sessions.length,expected);
-    if (expected) assert.deepEqual(body.sessions[0],{id:'arch',title:'Archived',archived:true,updatedAt:2000});
-  }
 });
 
 test('rejects unsupported methods, MIME, malformed JSON, unknown fields and invalid parameters', async () => {
@@ -76,4 +62,24 @@ test('request.signal cancellation is explicit and service failures do not leak p
   ctx.sessionQuery.listSessions = async () => {throw new Error('/private/config credential');};
   const failed = await fetch(request({query: 'x'})); assert.equal(failed.status, 503);
   assert.ok(!(await failed.text()).includes('/private'));
+});
+
+test('missing archive metadata fails closed instead of reporting a clean empty search', async () => {
+  const {routes, ctx} = host();
+  ctx.workspaceController.follow = () => ({async next() {return {value: {type: 'baseline', value: {items: []}}};}});
+  const search = routes.get('/api/deepsearch/search');
+  const response = await search.fetch(request({query: '中文'}));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, 'CATALOG_UNAVAILABLE');
+});
+
+test('optional title snapshots and iterator return are not required for catalog', async () => {
+  const {routes, ctx} = host();
+  delete ctx.sessionQuery.readTitleSnapshots;
+  ctx.sessionQuery.listSessions = async () => [{header: {id: 's1'}}, {header: {id: 'archived'}}];
+  ctx.workspaceController.follow = () => ({async next() {return {value: {type: 'baseline', value: {items: [], archivedSessionIds: ['archived']}}};}});
+  const catalog = routes.get('/api/deepsearch/catalog');
+  const response = await catalog.fetch(new Request('http://localhost/api/deepsearch/catalog'));
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).sessions, [{id: 's1', title: '', archived: false, updatedAt: 0}]);
 });

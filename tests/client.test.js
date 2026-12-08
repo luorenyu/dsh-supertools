@@ -30,7 +30,7 @@ test('invalid preview ranges do not invent highlights and remain bounded', () =>
   }
 });
 test('actual Mark renders literal keyword in mark after excerpt transformation', () => {
-  const renderer=source.slice(source.indexOf('    function Mark('),source.indexOf('    const css'));
+  const renderer=source.slice(source.indexOf('    function Mark('),source.indexOf('    const css', source.indexOf('    function Mark(')));
   const Mark=vm.runInNewContext('(function(){'+helperSource+renderer+';return Mark;})()', {setTimeout,clearTimeout,React:{Fragment:'fragment'},h:(tag,props,...children)=>({tag,children})});
   const text='前文\n\n'.repeat(20)+'[验收记录与限制](<DeepSearch/docs/verification.md>)';
   const start=text.indexOf('验收记录与限制');const tree=Mark({text,range:[start,start+7]});
@@ -149,11 +149,11 @@ test('retry handler resumes saved cursor instead of clearing successful hits', (
 test('package overlay and exports agree', () => {
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
   const overlay=readFileSync(new URL('../cordis.patch.yml',import.meta.url),'utf8');
-  assert.equal(manifest.name,'@renyuluo/dsh-deepsearch');
+  assert.equal(manifest.name,'@renyuluo/dsh-supertools');
   const entry = overlay.match(/name: '([^']+)'/)[1];
   assert.equal(entry, manifest.name); // Portable root package discovery, not a machine-specific file URL.
   assert.equal(manifest.exports['./package.json'], './package.json');
   assert.ok(!['file:', '/Users/'].some(part => overlay.includes(part)));
   assert.equal(manifest.exports['.'],'./runtime-'+manifest.version+'.js');
-  assert.ok(source.includes("id: '@renyuluo/dsh-deepsearch'"));
+  assert.match(source,/id: '@renyuluo\/dsh-supertools'/);
 });

@@ -1,23 +1,26 @@
 {
-  "name": "@renyuluo/dsh-deepsearch",
-  "version": "0.1.17",
-  "description": "Local-first conversation full-text search for DeepSeek Harness, with Chinese substring matching and native message navigation.",
+  "name": "@renyuluo/dsh-supertools",
+  "version": "0.2.0",
+  "description": "A productivity toolkit for search, projects, editor workflows and Git in DeepSeek Harness.",
   "type": "module",
-  "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "license": "MIT",
   "author": "RonnyLuo",
-  "homepage": "https://github.com/luorenyu/dsh-deepsearch",
+  "homepage": "https://github.com/luorenyu/dsh-supertools",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/luorenyu/dsh-deepsearch.git"
+    "url": "git+https://github.com/luorenyu/dsh-supertools.git"
   },
   "bugs": {
-    "url": "https://github.com/luorenyu/dsh-deepsearch/issues"
+    "url": "https://github.com/luorenyu/dsh-supertools/issues"
   },
   "keywords": [
     "dsh",
     "deepseek-harness",
-    "deepsearch",
+    "supertools",
     "search",
     "full-text",
     "session",
@@ -28,10 +31,10 @@
   ],
   "engines": {
     "node": ">=22",
-    "dsh": "0.2.2-rc.3"
+    "dsh": ">=0.2.2-rc.3 <0.2.3"
   },
   "exports": {
-    ".": "./runtime-0.1.17.js",
+    ".": "./runtime-0.2.0.js",
     "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/en.json": "./locale/en.json",
@@ -40,9 +43,17 @@
   },
   "icon": "./icon.svg",
   "files": [
-    "runtime-0.1.17.js",
+    "runtime-0.2.0.js",
     "host.js",
     "search-core.js",
+    "project-search.js",
+    "project-files.js",
+    "project-jobs.js",
+    "editor-client.js",
+    "project-dialogs.js",
+    "project-gesture.js",
+    "sidebar-locate.js",
+    "THIRD_PARTY_NOTICES.md",
     "client.js",
     "cordis.patch.yml",
     "locale",
@@ -50,7 +61,8 @@
     "README.md",
     "README.en.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "project-git.js"
   ],
   "dsh": {
     "bundle": {
@@ -68,6 +80,6 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check client.js && node --check host.js && node --check search-core.js && node --check runtime-0.1.17.js"
+    "check": "node --check client.js && node --check host.js && node --check search-core.js && node --check project-search.js && node --check project-files.js && node --check project-jobs.js && node --check editor-client.js && node --check project-dialogs.js && node --check project-gesture.js && node --check sidebar-locate.js && node --check runtime-0.2.0.js && node --check project-git.js"
   }
 }

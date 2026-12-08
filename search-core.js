@@ -87,28 +87,38 @@ function awaitProvider(signal, operation, discard) {
   });
 }
 
+const unavailable = (message) => new SearchError(message, 503, 'CATALOG_UNAVAILABLE');
 async function workspaceSnapshot(controller, signal) {
+  if (typeof controller?.follow !== 'function') throw unavailable('Workspace and archive filters unavailable on this host');
   const stream = controller.follow(signal);
+  if (typeof stream?.next !== 'function') throw unavailable('Workspace catalog unavailable');
   try {
     const frame = await awaitProvider(signal, () => stream.next()); check(signal);
-    if (frame.done || frame.value.type !== 'baseline') throw new SearchError('Workspace catalog unavailable', 503, 'CATALOG_UNAVAILABLE');
-    return frame.value.value;
+    const snapshot = frame?.value?.value;
+    if (frame?.done || frame?.value?.type !== 'baseline' || !Array.isArray(snapshot?.items) || !Array.isArray(snapshot.archivedSessionIds))
+      throw unavailable('Workspace and archive filters unavailable on this host');
+    return snapshot;
   } finally {
     // Iterator return may queue behind a pending next(); never let cleanup block cancellation.
-    const closing = Promise.resolve().then(() => stream.return());
-    closing.catch(() => {});
-    if (!signal.aborted) await awaitProvider(signal, () => closing);
+    if (typeof stream.return === 'function') {
+      const closing = Promise.resolve().then(() => stream.return());
+      closing.catch(() => {});
+      if (!signal.aborted) await awaitProvider(signal, () => closing);
+    }
   }
 }
 
 async function readCatalog(services, includeArchived, signal) {
   check(signal);
+  if (typeof services.sessionQuery?.listSessions !== 'function' || typeof services.sessionController?.list !== 'function')
+    throw unavailable('Session catalog unavailable on this host');
   const [records, list, snapshot] = await Promise.all([
     awaitProvider(signal, () => services.sessionQuery.listSessions(signal)),
     awaitProvider(signal, () => services.sessionController.list({}, signal)),
     workspaceSnapshot(services.workspaceController, signal),
   ]);
   check(signal);
+  if (!Array.isArray(records) || !Array.isArray(list?.items)) throw unavailable('Session catalog unavailable');
   if (records.length > LIMITS.maxSessions || list.items.length > LIMITS.maxSessions || snapshot.items.length > LIMITS.maxWorkspaces)
     throw new SearchError('Catalog exceeds the supported 10000-session / 2000-workspace bound', 503, 'CATALOG_LIMIT');
   const metadata = new Map(list.items.map(row => [row.sessionId, row]));
@@ -131,10 +141,10 @@ async function readCatalog(services, includeArchived, signal) {
       workspaceId: membership.has(header.id) ? membership.get(header.id) : roots.get(pathKey(row?.cwd ?? header.cwd))});
   }
   const missing = rows.filter(row => row.title == null);
-  for (let offset = 0; offset < missing.length; offset += 128) {
+  if (typeof services.sessionQuery?.readTitleSnapshots === 'function') for (let offset = 0; offset < missing.length; offset += 128) {
     check(signal);
     const titles = await awaitProvider(signal, () => services.sessionQuery.readTitleSnapshots(missing.slice(offset, offset + 128).map(row => row.id), signal));
-    const byId = new Map(titles.filter(result => result.status === 'fulfilled').map(result => [result.sessionId, result.value.title?.title]));
+    const byId = new Map((Array.isArray(titles) ? titles : []).filter(result => result.status === 'fulfilled').map(result => [result.sessionId, result.value.title?.title]));
     for (const row of missing.slice(offset, offset + 128)) row.title = byId.get(row.id);
     await yieldTask();
   }

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0
+
+- Rename the product to DSH SuperTools and expand the public positioning from conversation search to a Harness productivity toolkit.
+- Add compatibility validation for DeepSeek Harness 0.2.2-rc.5 while preserving stable internal routes and storage keys.
+- Add project search, editor, Git decorations, inline HEAD diff, changed-file filtering and search-result pinning from the 0.1.18–0.1.21 development line.
+
+## 0.1.21
+
+- Show Git badges in file search and saved Git changes by line in previews and the editor. Navigate between changed blocks or open a read-only inline comparison against HEAD.
+- Search only changed files alongside existing path filters. Return to the previous search position or pin its results in the editor for the current workspace.
+- Add space below the Double Shift tab divider.
+
+## 0.1.20
+
+- Preview the selected project file without a second whole-project listing. Show an explicitly labeled search snippet when the full file cannot be read.
+- Separate search notices from the results.
+
+## 0.1.19
+
+- Show workspace Git status and net line counts in project content search and the editor, with parent-directory markers in the file tree.
+- Restore Double Shift when the sidebar terminal has focus.
+
 ## 0.1.17
 
 - Add local search history: one-second idle recording outside IME composition, 30 deduplicated keywords, replay, individual deletion and clear; no result or chat content is stored.
