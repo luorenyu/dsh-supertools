@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - run: sudo apt-get update && sudo apt-get install -y ripgrep
       - run: npm test
       - run: npm run check
       - run: node --test scripts/demo/*.test.mjs
