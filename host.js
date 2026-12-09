@@ -1,4 +1,4 @@
-import {createSearchService, SearchError} from './search-core.js?deepsearch=0.2.0';
+import {createSearchService, SearchError} from './search-core.js?deepsearch=0.3.0';
 import {createProjectSearch} from './project-search.js';
 import {createProjectJobs} from './project-jobs.js';
 import {createProjectGit} from './project-git.js';
@@ -130,7 +130,7 @@ export function apply(ctx) {
       return json({error: 'Editor client unavailable', code: 'EDITOR_CLIENT_UNAVAILABLE'}, 503);
     }
   }});
-  for (const asset of ['project-dialogs.js', 'project-gesture.js', 'sidebar-locate.js']) {
+  for (const asset of ['project-dialogs.js', 'project-gesture.js', 'sidebar-locate.js', 'settings-panel.js', 'sidebar-beam.js']) {
     ctx.connection.fetch.register({path: '/api/deepsearch/' + asset, methods: ['GET'], requestBody: 'buffered', fetch: async request => {
       if (request.method !== 'GET') return json({error: 'GET required', code: 'METHOD_NOT_ALLOWED'}, 405, {Allow: 'GET'});
       try {
@@ -140,6 +140,21 @@ export function apply(ctx) {
       } catch (error) {
         if (request.signal.aborted || error?.name === 'AbortError') return json({error: 'Project asset load cancelled', code: 'CANCELLED'}, 499);
         return json({error: 'Project asset unavailable', code: 'PROJECT_ASSET_UNAVAILABLE'}, 503);
+      }
+    }});
+  }
+  // Previews are fixed bundled samples, never paths supplied by the caller.
+  for (const name of ['conversation', 'project-files', 'project-content', 'sidebar-unread', 'sidebar-locate', 'git-editor']) {
+    const asset = 'settings-examples/' + name + '.png';
+    ctx.connection.fetch.register({path: '/api/deepsearch/' + asset, methods: ['GET'], requestBody: 'buffered', fetch: async request => {
+      if (request.method !== 'GET') return json({error: 'GET required', code: 'METHOD_NOT_ALLOWED'}, 405, {Allow: 'GET'});
+      try {
+        request.signal.throwIfAborted();
+        const bytes = await readFile(new URL('./' + asset, import.meta.url), {signal: request.signal});
+        return new Response(bytes, {headers: {'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache'}});
+      } catch (error) {
+        if (request.signal.aborted || error?.name === 'AbortError') return json({error: 'Preview load cancelled', code: 'CANCELLED'}, 499);
+        return json({error: 'Preview unavailable', code: 'PREVIEW_UNAVAILABLE'}, 503);
       }
     }});
   }

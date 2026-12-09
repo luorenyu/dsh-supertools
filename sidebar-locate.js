@@ -33,7 +33,10 @@
       '[data-sidebar-workspace-header]>[data-deepsearch-sidebar-locate="button"]:has(+div button[aria-expanded="true"]){margin-right:4px}' +
       '@media(hover:hover){[data-deepsearch-sidebar-locate="button"]:hover{background:var(--dsw-alias-interactive-bg-hover)}}' +
       '[data-deepsearch-sidebar-locate="button"]:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}' +
-      '[data-deepsearch-sidebar-locate="status"]{position:relative;display:block;padding:4px 8px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}';
+      '[data-deepsearch-sidebar-locate="status"]{position:relative;display:block;padding:4px 8px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}' +
+      '[data-deepsearch-sidebar-locate-target="direct"],[data-deepsearch-sidebar-locate-target="halo"]{box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent),0 0 14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 28%,transparent);animation:deepsearch-sidebar-locate-highlight 2000ms ease both}' +
+      '@keyframes deepsearch-sidebar-locate-highlight{0%{box-shadow:inset 0 0 0 9999px transparent,0 0 0 transparent}7.5%{box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent),0 0 14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 28%,transparent)}50%{box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent),0 0 14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 28%,transparent)}100%{box-shadow:inset 0 0 0 9999px transparent,0 0 0 transparent}}' +
+      '@media(prefers-reduced-motion:reduce){[data-deepsearch-sidebar-locate-target="direct"],[data-deepsearch-sidebar-locate-target="halo"]{animation:none}}';
     (document.head || document.body).appendChild(style);
 
     function structure() {
@@ -111,11 +114,22 @@
       try {initial = identity();} catch {status(FAILURE); return;}
       if (!initial || !seat) {status('无法定位：请先选择唯一的主会话，并关闭当前功能面板。'); return;}
       const activeSeat = seat;
-      let stopped = false, timer, deadline, observer;
+      let stopped = false, timer, deadline, observer, motionTimer;
       const subscriptions = [], expanded = new Set(), overflowSeen = new Set();
+      let motionTarget;
+      const reducedMotion = () => global.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+      function clearMotionTarget() {
+        motionTarget?.removeAttribute(OWNER + '-target'); motionTarget = undefined;
+      }
+      function markMotionTarget(row, mode) {
+        clearMotionTarget();
+        if (!row) return;
+        motionTarget = row; row.setAttribute(OWNER + '-target', mode);
+      }
       function stop(message) {
         if (stopped) return;
-        stopped = true; global.clearTimeout(timer); global.clearTimeout(deadline); observer?.disconnect();
+        stopped = true; global.clearTimeout(timer); global.clearTimeout(deadline); global.clearTimeout(motionTimer); observer?.disconnect();
+        clearMotionTarget();
         for (const dispose of subscriptions.splice(0)) dispose();
         for (const name of INPUT_EVENTS) document.removeEventListener(name, interrupt, true);
         document.removeEventListener('selectionchange', selectionChanged, true);
@@ -127,28 +141,100 @@
       const interrupt = input => {if (input.isTrusted) stop();};
       const selectionChanged = () => stop();
       function schedule() {if (!stopped && timer === undefined) timer = global.setTimeout(check, 0);}
-      function exact(key, role) {
+      function exactAny(key, role) {
         const rows = all(activeSeat.list, '[data-row-key]').filter(row =>
-          row.getAttribute('data-row-key') === key && (!role || row.getAttribute('role') === role) && visible(row));
+          row.getAttribute('data-row-key') === key && (!role || row.getAttribute('role') === role));
         return rows.length === 1 ? rows[0] : undefined;
       }
+      function exact(key, role) {
+        const row = exactAny(key, role);
+        return visible(row) ? row : undefined;
+      }
+      function scrollable(parent) {
+        return parent.scrollHeight > parent.clientHeight &&
+          (parent === activeSeat.list || /^(auto|scroll)$/.test(global.getComputedStyle(parent).overflowY || ''));
+      }
+      function viewport(node) {
+        if (!visible(node)) return false;
+        const item = node.getBoundingClientRect();
+        for (let parent = node.parentElement; parent && activeSeat.list.contains(parent); parent = parent.parentElement) {
+          if (scrollable(parent)) {
+            const bounds = parent.getBoundingClientRect();
+            if (item.top < bounds.top || item.bottom > bounds.bottom) return false;
+          }
+        }
+        return true;
+      }
+      function animateScroll(node, top, duration, done) {
+        const start = node.scrollTop, distance = top - start;
+        if (!distance || reducedMotion() || typeof global.requestAnimationFrame !== 'function') {
+          node.scrollTop = top; done?.(); return;
+        }
+        const began = global.performance?.now?.() ?? Date.now();
+        const frame = now => {
+          if (stopped) return;
+          const progress = Math.min(1, (now - began) / duration);
+          node.scrollTop = start + distance * (1 - Math.pow(1 - progress, 3));
+          if (progress < 1) global.requestAnimationFrame(frame); else done?.();
+        };
+        global.requestAnimationFrame(frame);
+      }
+      function scrollTo(node, block, duration, done) {
+        if (!node || !activeSeat.list.contains(node)) {done?.(); return;}
+        const scrollables = [];
+        const targetBounds = node.getBoundingClientRect();
+        let innerDelta = 0;
+        for (let parent = node.parentElement; parent && activeSeat.list.contains(parent); parent = parent.parentElement) {
+          if (!scrollable(parent)) continue;
+          const viewportBounds = parent.getBoundingClientRect();
+          // Plan against the final position after inner scrolls, so an outer
+          // container cannot double-count movement made by an inner one.
+          const top = targetBounds.top - innerDelta, bottom = targetBounds.bottom - innerDelta;
+          if (block !== 'center' && top >= viewportBounds.top && bottom <= viewportBounds.bottom) continue;
+          const target = block === 'center'
+            ? parent.scrollTop + top - viewportBounds.top - (parent.clientHeight - targetBounds.height) / 2
+            : parent.scrollTop + top - viewportBounds.top;
+          const clamped = Math.max(0, Math.min(parent.scrollHeight - parent.clientHeight, target));
+          innerDelta += clamped - parent.scrollTop;
+          scrollables.push({parent, target:clamped});
+        }
+        if (!scrollables.length) {done?.(); return;}
+        let remaining = scrollables.length;
+        let completed = false;
+        const complete = () => {
+          if (completed || --remaining > 0) return;
+          completed = true;
+          done?.();
+        };
+        for (const {parent, target} of scrollables) animateScroll(parent, target, duration, complete);
+      }
+      let phase = 'locate';
       function expand(row, key) {
         if (row?.getAttribute('aria-expanded') !== 'false') return false;
         if (expanded.has(key)) return true;
-        expanded.add(key); row.click(); schedule(); return true;
+        expanded.add(key); row.click();
+        phase = 'reveal';
+        global.clearTimeout(motionTimer);
+        motionTimer = global.setTimeout(() => {motionTimer = undefined; phase = 'locate'; schedule();}, reducedMotion() ? 0 : 250);
+        return true;
       }
-      function scroll(session, header) {
+      function highlight(session, mode) {
+        if (stopped) return;
+        if (exact('session:' + initial.id, 'treeitem') !== session || !viewport(session)) {stop(FAILURE); return;}
+        phase = mode;
+        global.clearTimeout(deadline);
+        global.clearTimeout(motionTimer);
+        markMotionTarget(session, mode);
+        motionTimer = global.setTimeout(() => stop(), reducedMotion() ? 1500 : 2000);
+      }
+      function scroll(session) {
         // Only ancestors inside the verified browser list seat; never body,
         // document, conversation, or the surrounding sidebar shell.
-        for (let node = session.parentElement; node && activeSeat.list.contains(node); node = node.parentElement) {
-          if (node.scrollHeight <= node.clientHeight || !(/^(auto|scroll)$/.test(global.getComputedStyle(node).overflowY) || node === activeSeat.list)) continue;
-          const bounds = node.getBoundingClientRect(), item = session.getBoundingClientRect();
-          const group = header?.getBoundingClientRect();
-          const fits = group && item.bottom - group.top <= node.clientHeight;
-          const top = fits ? group.top : item.top, bottom = item.bottom;
-          const delta = top < bounds.top ? top - bounds.top : bottom > bounds.bottom ? bottom - bounds.bottom : 0;
-          if (delta) node.scrollTop += delta;
-        }
+        if (viewport(session)) {highlight(session, 'direct'); return;}
+        phase = 'scroll-target';
+        scrollTo(session, 'center', reducedMotion() ? 0 : 400, () => {
+          highlight(session, reducedMotion() ? 'direct' : 'halo');
+        });
       }
       function check() {
         timer = undefined;
@@ -159,10 +245,22 @@
           const nextSeat = structure();
           if (!activeSeat.header.isConnected || nextSeat?.header !== activeSeat.header || nextSeat.list !== activeSeat.list || nextSeat.search !== activeSeat.search) {stop(); return;}
           if ((activeSeat.search.querySelector('input[type="text"]')?.value || '').trim()) {stop(FAILURE); return;}
+          if (motionTarget && (!visible(motionTarget) || motionTarget.getAttribute('data-row-key') !== 'session:' + initial.id || !activeSeat.list.contains(motionTarget))) {stop(); return;}
+          if (phase !== 'locate') return;
           const session = exact('session:' + current.id, 'treeitem');
           const header = exact('workspace:' + current.key, 'treeitem');
-          if (session) {scroll(session, header); stop(); return;}
-          if (expand(header, current.key)) return;
+          if (session && session.getAttribute('aria-hidden') !== 'true') {scroll(session); return;}
+          if (header?.getAttribute('aria-expanded') === 'false') {
+            if (!viewport(header)) {
+              phase = 'scroll-header';
+              scrollTo(header, 'nearest', reducedMotion() ? 0 : 400, () => {
+                if (stopped) return;
+                phase = 'locate'; schedule();
+              });
+              return;
+            }
+            if (expand(header, current.key)) return;
+          }
           if (!header && current.target && typeof current.target.path === 'string') {
             const child = folderPath(current.target.path);
             const parents = current.items.filter(item => item.workspaceId !== current.key && typeof item.path === 'string' &&

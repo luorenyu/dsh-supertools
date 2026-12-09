@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {SearchError} from './search-core.js?deepsearch=0.2.0';
+import {SearchError} from './search-core.js?deepsearch=0.3.0';
 // Owner-authenticated polling avoids assuming that host fetch forwards streaming bodies.
 export function createProjectJobs(engine, {ttlMs=30000,maxJobs=8,maxActive=2}={}) {
   const jobs=new Map();let disposed=false;

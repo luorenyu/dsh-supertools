@@ -35,6 +35,28 @@ test('injects public services and registers owner-gated fetch API, no raw listen
   assert.equal((await search.fetch(request({query: 'x'}))).status, 499);
 });
 
+test('bundled example images are fixed GET assets with correct MIME and cancellation', async () => {
+  const {routes, cleanup} = host();
+  try {
+    const prefix = '/api/deepsearch/settings-examples/';
+    const names = ['conversation', 'project-files', 'project-content', 'sidebar-unread', 'sidebar-locate', 'git-editor'];
+    assert.deepEqual([...routes.keys()].filter(path => path.startsWith(prefix)).sort(), names.map(name => prefix + name + '.png').sort());
+    for (const name of names) {
+      const path = prefix + name + '.png', route = routes.get(path), url = 'http://localhost' + path;
+      assert.deepEqual(route.methods, ['GET']);
+      const response = await route.fetch(new Request(url));
+      assert.equal(response.status, 200, name);
+      assert.equal(response.headers.get('content-type'), 'image/png');
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+      const image = new Uint8Array(await response.arrayBuffer());
+      assert.deepEqual([...image.slice(0,8)], [137,80,78,71,13,10,26,10]);
+      assert.equal((await route.fetch(new Request(url, {method:'POST'}))).status, 405);
+      const controller = new AbortController(); controller.abort();
+      assert.equal((await route.fetch(new Request(url, {signal:controller.signal}))).status, 499);
+    }
+  } finally {cleanup.forEach(fn => fn());}
+});
+
 test('rejects unsupported methods, MIME, malformed JSON, unknown fields and invalid parameters', async () => {
   const {routes, counts} = host(); const fetch = routes.get('/api/deepsearch/search').fetch;
   const cases = [[new Request('http://localhost/api/deepsearch/search'), 405],

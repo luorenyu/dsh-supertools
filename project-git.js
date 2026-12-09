@@ -5,7 +5,7 @@ import {isAbsolute, join, relative} from 'node:path';
 import {promisify} from 'node:util';
 import {inside, protectedFile, relativeFile} from './project-search.js';
 import {EDITOR_MAX_FILE_BYTES} from './project-files.js';
-import {SearchError} from './search-core.js?deepsearch=0.2.0';
+import {SearchError} from './search-core.js?deepsearch=0.3.0';
 
 const execute = promisify(execFile);
 const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});

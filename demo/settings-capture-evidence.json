@@ -1,0 +1,200 @@
+{
+  "version": "0.3.0",
+  "viewport": {
+    "width": 1200,
+    "height": 800
+  },
+  "sourceHashes": {
+    "client.js": "461b08ec45d809e813f308eb8d6807ff99ab039e9ec8bc9ee08c850cb4cbc2b2",
+    "project-dialogs.js": "91d12895626f7ec4c6a21aecc054a754402b1e719970b70485a4f7584f80740c",
+    "project-gesture.js": "f27fe5901e50deff86d82c03e1f6d99b85dace695c918fddfaa36ded756d7a96",
+    "editor-client.js": "1679a797f484db682a7ff7fe961c7358b05d7f1d1c556da087ab724f3b291cb7",
+    "settings-panel.js": "7e2e190976f46655e4742c1b6fb832d7aa00e599995e1fbaf350de02ebb6cffc",
+    "sidebar-beam.js": "7cf30e55d25af98b0e7ebc1fbf43c3bf79b4b7ff60f15999e12234b866c5fa19",
+    "sidebar-locate.js": "f5e63f02c58f7425c4eb21f14d817fd1cf52978bc8c339e13bfb6b6bedd33e39"
+  },
+  "records": [
+    {
+      "name": "conversation",
+      "text": "项目内容\nesc\n全部\n对话\n项目\n所有工作区\n星河 · 客户端体验\n青屿 · 知识整理\n云帆 · 发布工程\n标题 · 你的输入 · 助手回复\n含归档\n搜索面板：中文检索体验\n请把验收记录整理成三部分：中文检索、命中摘要与消息时间，再补上工作区筛选的检查项。\n你 · 星河 · 客户端体验 · 2026/10/12 09:20\n↵\n键盘操作与无障碍检查\n验收记录已补充：快捷键唤起面板，方向键选择结果，Escape 关闭；同时检查中文输入法组合期间不误触。\n助手 · 星河 · 客户端体验 · 2026/10/11 16:45\n↵\n知识库整理：保留上下文\n知识整理时不要只记标题。验收记录需要保留命中前后的上下文，便于快速辨认当时讨论的方案。\n助手 · 青屿 · 知识整理 · 2026/10/10 14:10\n↵\n秋季版本发布清单\n发布前请复核验收记录：README 示例全部使用虚构数据，不展示私人对话，也不冒充原生定位成功。\n你 · 云帆 · 发布工程 · 2026/10/09 11:30\n↵\nDSH SuperTools 0.3.0 / Harness 效率工具集\n搜索完成 · 4 条 · 已扫描 4/4\n↑↓ 选择 ↵ 打开"
+    },
+    {
+      "name": "project-files",
+      "text": "⌕\nesc\n文件\n文本\n项目\n目录\n自定义范围\n仅变更文件\n文件掩码\n高级筛选\n3 个文件\n/demo/orbit-notes\nsrc/cache-store.js\nM\n+2\n-2\nsrc/cache-panel.js\nA\n+2\n-0\ntests/cache-store.test.js\nsrc/cache-store.js · 只读完整文件 · 24 行\n1\n// Local cache for the fictional Orbit Notes project.\n2\nconst MAX_ENTRIES = 40;\n3\nconst DEFAULT_TTL = 60_000;\n4\n5\nexport function createCache(options = {}) {\n6\n  const entries = new Map();\n7\n  const ttl = options.ttl ?? DEFAULT_TTL;\n8\n9\n  function get(key) {\n10\n    const item = entries.get(key);\n11\n    if (!item || item.expires < Date.now()) return null;\n12\n    return item.value;\n13\n  }\n14\n15\n  function set(key, value) {\n16\n    if (entries.size >= MAX_ENTRIES) {\n17\n      entries.delete(entries.keys().next().value);\n18\n    }\n19\n    entries.set(key, { value, expires: Date.now() + ttl });\n20\n  }\n21\n22\n  return { get, set, clear: () => entries.clear() };\n23\n}\n24\n↑ ↓ 或单击预览 · 双击 / Enter 打开 · Esc 关闭\n恢复尺寸\n固定到右侧"
+    },
+    {
+      "name": "project-content",
+      "text": "⌕\n×\nAa\n全词\n.*\nesc\n文件\n文本\n项目\n目录\n自定义范围\n仅变更文件\n文件掩码\n高级筛选\n6 处匹配\n/demo/orbit-notes\nsrc/cache-store.jsM\n+2\n-2\n5\nexport function createCache(options = {}) {\nsrc/cache-panel.jsA\n+2\n-0\n1\nimport { createCache } from './cache-store.js';\n2\nexport const cache = createCache();\ntests/cache-store.test.js\n1\nimport { createCache } from '../src/cache-store.js';\n2\nconst cache = createCache();\nsrc/index.js\n1\nexport { createCache } from './cache-store.js';\nsrc/cache-store.js · 只读完整文件 · 24 行\n1\n// Local cache for the fictional Orbit Notes project.\n2\nconst MAX_ENTRIES = 40;\n3\nconst DEFAULT_TTL = 60_000;\n4\n5\nexport function createCache(options = {}) {\n6\n  const entries = new Map();\n7\n  const ttl = options.ttl ?? DEFAULT_TTL;\n8\n9\n  function get(key) {\n10\n    const item = entries.get(key);\n11\n    if (!item || item.expires < Date.now()) return null;\n12\n    return item.value;\n13\n  }\n14\n15\n  function set(key, value) {\n16\n    if (entries.size >= MAX_ENTRIES) {\n17\n      entries.delete(entries.keys().next().value);\n18\n    }\n19\n    entries.set(key, { value, expires: Date.now() + ttl });\n20\n  }\n21\n22\n  return { get, set, clear: () => entries.clear() };\n23\n}\n24\n↑ ↓ 或单击预览 · 双击 / Enter 打开 · Esc 关闭\n恢复尺寸\n固定到右侧"
+    },
+    {
+      "name": "git-editor",
+      "text": "返回搜索结果\nJS\ncache-store.js\nM\n+2\n-2\n×\norbit-notes\n/\nsrc\n/\ncache-store.js\n↑\n↓\n2 处变更\nDiff\nSaved worktree vs HEAD\nRead-only\nHunk 1 of 2\n@@ -2,1 +2,1 @@\n2\n−\nconst MAX_ENTRIES = 20;\n2\n+\nconst MAX_ENTRIES = 40;\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n// Local cache for the fictional Orbit Notes project.\nconst MAX_ENTRIES = 40;\nconst DEFAULT_TTL = 60_000;\n\n\nexport function createCache(options = {}) {\n  const entries = new Map();\n  const ttl = options.ttl ?? DEFAULT_TTL;\n\n\n  function get(key) {\n    const item = entries.get(key);\n    if (!item || item.expires < Date.now()) return null;\n    return item.value;\n  }\n\n\n  function set(key, value) {\n    if (entries.size >= MAX_ENTRIES) {\n      entries.delete(entries.keys().next().value);\n    }\n    entries.set(key, { value, expires: Date.now() + ttl });\n  }\n\n\n  return { get, set, clear: () => entries.clear() };\n}\n\n\nFiles\n⌂\n×\nFilter direct children · not recursive\nProject root\n›\nsrc\n•\n›\ntests\n·\nREADME.md\nLn 5, Col 1\nUTF-8 · LF\nSaved\nSince save · recovery ⓘ"
+    }
+  ],
+  "requests": [
+    {
+      "route": "project-info",
+      "body": {
+        "sessionId": "demo-s1"
+      }
+    },
+    {
+      "route": "project-git",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes"
+      }
+    },
+    {
+      "route": "search",
+      "body": {
+        "query": "验收记录",
+        "preferredSessionId": "demo-s1",
+        "includeArchived": false
+      }
+    },
+    {
+      "route": "project-info",
+      "body": {
+        "sessionId": "demo-s1"
+      }
+    },
+    {
+      "route": "project-filenames",
+      "body": {
+        "sessionId": "demo-s1",
+        "query": "cache",
+        "directory": "",
+        "include": "",
+        "exclude": ""
+      }
+    },
+    {
+      "route": "editor-read",
+      "body": {
+        "sessionId": "demo-s1",
+        "path": "src/cache-store.js",
+        "root": "/demo/orbit-notes"
+      }
+    },
+    {
+      "route": "project-git-diff",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes",
+        "path": "src/cache-store.js",
+        "revision": "demo-v1"
+      }
+    },
+    {
+      "route": "project-search-start",
+      "body": {
+        "sessionId": "demo-s1",
+        "query": "createCache",
+        "caseSensitive": false,
+        "regex": false,
+        "include": "",
+        "exclude": ""
+      }
+    },
+    {
+      "route": "project-search-cancel",
+      "body": {
+        "sessionId": "demo-s1",
+        "jobId": "demo-job"
+      }
+    },
+    {
+      "route": "editor-read",
+      "body": {
+        "sessionId": "demo-s1",
+        "path": "src/cache-store.js",
+        "root": "/demo/orbit-notes"
+      }
+    },
+    {
+      "route": "project-git-diff",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes",
+        "path": "src/cache-store.js",
+        "revision": "demo-v1"
+      }
+    },
+    {
+      "route": "project-resolve",
+      "body": {
+        "sessionId": "demo-s1",
+        "path": "src/cache-store.js",
+        "line": 5,
+        "root": "/demo/orbit-notes"
+      }
+    },
+    {
+      "route": "editor-read",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes",
+        "path": "src/cache-store.js"
+      }
+    },
+    {
+      "route": "project-git-diff",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes",
+        "path": "src/cache-store.js",
+        "revision": "demo-v1"
+      }
+    },
+    {
+      "route": "project-git",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes"
+      }
+    },
+    {
+      "route": "editor-directory",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes",
+        "directory": "",
+        "query": ""
+      }
+    },
+    {
+      "route": "project-git-diff",
+      "body": {
+        "sessionId": "demo-s1",
+        "root": "/demo/orbit-notes",
+        "path": "src/cache-store.js",
+        "revision": "demo-v1"
+      }
+    }
+  ],
+  "actualSidebarCaptures": {
+    "provenance": "Actual DeepSeek Harness web host 0.2.2-rc.5 with isolated HOME/DSH_HOME and repository SuperTools 0.3.0 plugin. Fictional sessions created earlier via native UI with no credentials. Existing mock fixture records/sourceHashes above are unchanged. Browser screenshots are directly clipped at deviceScaleFactor 2, not resampled or drawn.",
+    "sourceHashes": {
+      "client.js": "461b08ec45d809e813f308eb8d6807ff99ab039e9ec8bc9ee08c850cb4cbc2b2",
+      "sidebar-locate.js": "24f73d89674602384cbe21a1f446ab6fb9ea74e0bc20ac1c93a51fb661a1559d",
+      "settings-panel.js": "6f42d4b9e91a555b615e536610fb44057b3f81aca145c99f0de540d773b3a73b"
+    },
+    "viewportCssPx": {"width": 1100, "height": 750},
+    "deviceScaleFactor": 2,
+    "clipCssPx": {"x": 0, "y": 215, "width": 280, "height": 220},
+    "outputPixels": {"width": 560, "height": 440},
+    "assets": [
+      {"name": "sidebar-unread.png", "theme": "light", "sha256": "c31f124e3de29d891d431a6c22ef101ff188200b438b71b5896290d94ddd462f", "action": "Actual inactive session context menu: 标记为未读", "observed": "Green unread dot with aria-label 手动未读; 青岚 · 服务端 workspace badge 1 and 缓存设计讨论 row visible."},
+      {"name": "sidebar-locate.png", "theme": "light", "sha256": "d68c4ae01ff7b06093c028cd8dee85de5b69cd95aa09a7c58e7013e783bc1fba", "action": "Click actual locator with active session's workspace folded; wait for native expansion and peak marker", "markMsAtScreenshotRequest": 250, "observed": "Selected 缓存设计讨论 row filled with theme tint and a soft exterior glow; same active session after cleanup."}
+    ],
+    "animationVerification": {
+      "description": "Actual click; requestAnimationFrame samples of computed outer shadow alpha, milliseconds relative to first marker observation. Marker absent by last sample. Native selected background and text unchanged while marker present, restored exact baseline computed background/image/shadow/color after marker cleanup.",
+      "lightDirect": {"samples": [[0,0],[83,0.23864],[150,0.28],[350,0.28],[850,0.28],[1016,0.277755],[1266,0.155548],[1516,0.0508628],[1816,0.00567466],[1966,0.000170743]], "markerAbsentByMs": 2066, "nativeBackground": "rgba(38, 49, 72, 0.06)", "nativeText": "rgb(15, 17, 21)", "restoredExactly": true},
+      "darkDirect": {"samples": [[0,0],[82,0.238589],[166,0.28],[365,0.28],[865,0.28],[1016,0.27776],[1265,0.155508],[1516,0.0508455],[1816,0.00567031],[1966,0.000170063]], "markerAbsentByMs": 2066, "nativeBackground": "rgba(255, 255, 255, 0.08)", "nativeText": "rgb(249, 250, 251)", "restoredExactly": true},
+      "darkPeakScreenshotSha256": "2ac2510ed190a59f0e14b10d951d1ffa38dfc1a4658aa21d29d54cb26f61df13"
+    }
+  },
+  "errors": [],
+  "unknown": []
+}

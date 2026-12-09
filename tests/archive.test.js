@@ -17,7 +17,7 @@ function observable(value) {
 function harness({rows = [{id:'hit', sessionId:'target', title:'Archived title', kind:'message', seq:7, archived:true}],
   archive = ['target'], phase = 'ready', state = 'idle', recovery, missingAPI = false, missingStore = false,
   projects = [], catalogSessions = [], startSession, missingStart = false, nativeNavigation = false,
-  storageSeed = {}, storageMap = new Map(), storage: suppliedStorage, exposeEvents = false} = {}) {
+  storageSeed = {}, storageMap = new Map(), storage: suppliedStorage, exposeEvents = false, settingsModule, settingsSlot = false} = {}) {
   let plugin, Overlay, tree, cursor = 0, dirty = false, mounted = true, timerId = 0, clock = 0;
   const hooks = [], effects = [], stores = [], timers = new Map(), windowEvents = new Map(), disposers = [], calls = [], scrolls = [], requests = [], focuses = [];
   const binding = observable({key:'old'}), panel = observable({activePanelId:null});
@@ -39,6 +39,7 @@ function harness({rows = [{id:'hit', sessionId:'target', title:'Archived title',
     useEffect(callback, deps) {const i = cursor++, old = effects[i]; if (!old || deps.some((value, n) => !Object.is(value, old.deps[n]))) pending.push({i, callback, deps});},
   };
   let pending = [];
+  let nativeSection, removeSection, declareSettings;
   const ctx = {
     contextMenus: {register: () => () => {}},
     workspaces: missingStore ? undefined : {list:workspaces},
@@ -60,7 +61,7 @@ function harness({rows = [{id:'hit', sessionId:'target', title:'Archived title',
     sessions: {list:observable({byId:{}}), retain(id, options) {calls.push(['retain', id, options.source]); return {ready:Promise.resolve(), binding:{session, eventSource:{getSnapshot:() => ({entries:[{type:'event', event:{seq:7}}]})}}, release() {calls.push(['release', id]);}};}},
     layout,
     effect(fn) {disposers.push(fn());},
-    slots: {inject(name, fn) {fn(); return () => {};}, register(options, component) {if (options.name === 'shell.overlay') Overlay = component;}},
+    slots: {inject(name, fn) {if(name === 'settings.section'){declareSettings=()=>{removeSection=fn();};if(settingsSlot) declareSettings();return ()=>removeSection?.();} fn(); return () => {};}, register(options, component) {if (options.name === 'shell.overlay') Overlay = component; if(options.name==='settings.section'){nativeSection=component;return ()=>{nativeSection=null;};}}},
   };
   const document = {baseURI:'http://localhost/', activeElement:null, addEventListener() {}, removeEventListener() {}};
   for (const [key, value] of Object.entries(storageSeed)) storageMap.set(key, typeof value === 'string' ? value : JSON.stringify(value));
@@ -70,7 +71,7 @@ function harness({rows = [{id:'hit', sessionId:'target', title:'Archived title',
     removeItem:key => storageMap.delete(key),
   };
   const dispatch = (name, event) => {for (const listener of [...(windowEvents.get(name) || [])]) listener(event); render();};
-  const window = {localStorage:storage, addEventListener(name, fn) {if (!windowEvents.has(name)) windowEvents.set(name, new Set()); windowEvents.get(name).add(fn);},
+  const window = {__DeepSearchSettingsPanel:settingsModule,localStorage:storage, addEventListener(name, fn) {if (!windowEvents.has(name)) windowEvents.set(name, new Set()); windowEvents.get(name).add(fn);},
     removeEventListener(name, fn) {windowEvents.get(name)?.delete(fn);},
     __ModuleLoader__:{load(definition) {plugin = definition.factory(name => {
       if (name === '@deepseek-ai/dsh-client-ui-primitives') return {StateDot: () => null};
@@ -118,7 +119,7 @@ function harness({rows = [{id:'hit', sessionId:'target', title:'Archived title',
   async function search(query = 'Archived') {await open();
     input().props.onChange({target:{value:query}}); render(); expire(220); await tick();}
   render();
-  return {ctx, calls, scrolls, requests, focuses, plugin, workspaces, creation, selected, tick, expire, advance, key, open, search, render, nodes, find, button, input, click, checkbox, change, storage, storageMap,
+  return {get nativeSection(){return nativeSection;}, removeSection:()=>{removeSection?.();render();}, declareSettings:()=>{declareSettings?.();render();}, ctx, calls, scrolls, requests, focuses, plugin, workspaces, creation, selected, tick, expire, advance, key, open, search, render, nodes, find, button, input, click, checkbox, change, storage, storageMap,
     ...(exposeEvents ? {dispatch, windowEvents} : {}),
     pendingTimers:delay => [...timers.values()].filter(timer => timer.delay === delay).length,
     get tree() {return tree;}, get text() {return nodes().flatMap(node => node.children.filter(child => typeof child === 'string')).join(' ');},
@@ -692,6 +693,16 @@ test('history storage events reload shared local state but ignore unrelated keys
   assert.match(nodeText(historyRows(h)[0]), /external update/);
   h.storage.removeItem(HISTORY_KEY); h.dispatch('storage', {key:null, storageArea:h.storage});
   assert.equal(historyRows(h).length, 0); assert.equal(h.checkbox('默认历史').props.checked, false);
+});
+
+test('native settings registration hides migrated controls and unload restores fallback', async () => {
+  const h = harness({settingsSlot:true,settingsModule:{createPanel:()=>()=>null}});
+  await h.open();
+  assert.equal(typeof h.nativeSection,'function'); assert.equal(h.button('设置'),undefined); assert.equal(h.checkbox('默认历史'),undefined);
+  h.removeSection();
+  assert.ok(h.button('设置')); assert.ok(h.checkbox('默认历史'));
+  h.declareSettings(); assert.equal(h.button('设置'),undefined);
+  h.dispose(); assert.equal(h.nativeSection,null);
 });
 
 for (const failure of ['read', 'write']) {

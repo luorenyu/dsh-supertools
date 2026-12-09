@@ -455,11 +455,12 @@
               hit && h('pre',null,h('span',{className:'deepsearch-dialog-line'},String(hit.line)+'  '),h(Mark,{text:hit.text,ranges:hit.ranges}))) : h('div',{className:'deepsearch-dialog-preview-placeholder'},view.previewBusy ? '正在读取完整文件…' : '单击结果以预览完整文件'))),
         h('div',{className:'deepsearch-footer'},h('span',null,view.opening || current.opening ? '正在打开独立编辑器…' : '↑ ↓ 或单击预览 · 双击 / Enter 打开 · Esc 关闭'),h('button',{type:'button',className:'deepsearch-dialog-size-reset',onClick:()=>layout?.reset(),'aria-label':'恢复默认弹窗尺寸'},'恢复尺寸'),h('button',{type:'button',disabled:disabled || !rows.length,onClick:pinResults},'固定到右侧')));
     }
+    const offAppearance = options.appearanceStore?.subscribe(() => publish({appearance: options.appearanceStore.getSnapshot()}));
     const offSlot = ctx.slots.inject('shell.overlay',() => ctx.slots.register({name:'shell.overlay',id:'deepsearch-project-dialogs'},Overlay));
     function dispose() {
       if (disposed) return;
       pinControl?.abort(); returnPoint = pinned = null;
-      close(); offSearch?.(); offSlot?.(); disposed = true; listeners.clear(); panelNode = null; inputNode = null;
+      close(); offSearch?.(); offAppearance?.(); offSlot?.(); disposed = true; listeners.clear(); panelNode = null; inputNode = null;
     }
     return {open,close,resetScope,dispose,Controls,PinnedPanel};
   }

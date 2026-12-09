@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtemp, mkdir, readFile, realpath, rm, writeFile} from 'node:fs/promises';
+import fs, {mkdtemp, mkdir, readFile, realpath, rm, writeFile} from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -179,5 +180,47 @@ test('changed-only name and content searches intersect authorization and scope b
   }
   const noGit = await temporary(t);
   await assert.rejects(gitService.completeSnapshot(noGit), {code: 'GIT_UNAVAILABLE'});
+});
+
+test('content byte budget follows sorted paths despite out-of-order stat completion', async t => {
+  const root = await temporary(t);
+  const names = ['a.txt', 'b.txt', 'c.txt', 'd.txt'];
+  await Promise.all(names.map((name, index) => writeFile(join(root, name), ['hit aa\n', 'hit\n', 'hit long\n', 'hi'][index])));
+  const engine = createProjectSearch({resolveRoot: () => root, readGit: () => names.slice().reverse().map(name => field(name, 'modified')),
+    limits: {maxTotalBytes: 10, readConcurrency: 4}});
+  t.after(() => engine.dispose());
+  const open = fs.open;
+  let releaseFirst, order = [], reads = [];
+  let firstMayFinish = new Promise(resolve => {releaseFirst = resolve;});
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    const handle = await open(path, ...args);
+    const name = names.find(name => path === join(root, name));
+    if (!name) return handle;
+    const stat = handle.stat.bind(handle), read = handle.read.bind(handle);
+    handle.stat = async (...args) => {
+      const result = await stat(...args);
+      if (name === 'a.txt') await firstMayFinish;
+      order.push(name);
+      if (name === 'b.txt') releaseFirst();
+      return result;
+    };
+    handle.read = (...args) => {reads.push(name); return read(...args);};
+    return handle;
+  });
+  syncBuiltinESMExports();
+  try {
+    for (const changedOnly of [false, true]) {
+      order = []; reads = []; firstMayFinish = new Promise(resolve => {releaseFirst = resolve;});
+      const result = await engine.search({sessionId: 'session', query: 'hit', changedOnly});
+      assert.ok(order.indexOf('b.txt') < order.indexOf('a.txt'), 'stats actually finish out of order');
+      assert.deepEqual(result.files.map(file => file.path), ['a.txt']);
+      assert.deepEqual([...new Set(reads)], ['a.txt']);
+      assert.equal(result.coverage.scannedBytes, 7);
+      assert.equal(result.coverage.scannedFiles, 1);
+      assert.equal(result.coverage.eligibleFiles, 4);
+      assert.ok(result.coverage.reasons.includes('total-bytes'));
+      assert.equal(result.truncated, true);
+    }
+  } finally {t.mock.restoreAll(); syncBuiltinESMExports();}
 });
 

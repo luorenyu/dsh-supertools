@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Add native SuperTools settings with shared preferences and searchable groups.
+- Add independently configurable session-row and composer edge beams, with moving highlight, glow, and reduced-motion support. Match native corner geometry and follow the native task status through structural UI changes, with a brief fade on completion.
+- Use accessible theme-aware settings switches and a 2–12 second animation period (0.5-second increments).
+- Smoothly locate the current session in the sidebar, reveal collapsed workspaces, and highlight the target with a two-second theme-colored row glow and gradual fade without switching sessions.
+- Display compact, high-density sidebar examples for unread marks and locating the current session.
+- Keep session and composer beams active while associated subagents are running, even when the main agent is idle.
+- Redesign the About page with branded header, Chinese version timeline, project information, GitHub support, public star count, version notes and feedback links.
+- Refresh the bilingual README with current feature previews and separate detailed usage guides.
+
 ## 0.2.0
 
 - Rename the product to DSH SuperTools and expand the public positioning from conversation search to a Harness productivity toolkit.

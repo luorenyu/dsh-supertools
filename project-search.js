@@ -5,7 +5,7 @@ import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {performance} from 'node:perf_hooks';
 import {createHash, randomUUID} from 'node:crypto';
-import {SearchError} from './search-core.js?deepsearch=0.2.0';
+import {SearchError} from './search-core.js?deepsearch=0.3.0';
 
 export const PROJECT_SEARCH_LIMITS = Object.freeze({queryLength: 256, maxConcurrent: 2, timeoutMs: 15000,
   maxResultFiles: 100, maxMatches: 1000, maxFileBytes: 524288, maxBatchFiles: 128, maxBatchBytes: 2097152,
@@ -174,6 +174,13 @@ export function createProjectSearch({resolveRoot, readGit, spawn = spawnProcess,
     const absolute = path.resolve(root, relative);
     if (!inside(root, absolute)) throw fail('Path escapes the project', 403, 'UNSAFE_PATH');
     let current = root, handle;
+    // Queue the reservation synchronously, before any stat can finish out of order.
+    let releaseBudget;
+    const previousBudget = budget?.tail;
+    if (budget) {
+      const ready = new Promise(resolve => {releaseBudget = resolve;});
+      budget.tail = Promise.resolve(previousBudget).then(() => ready);
+    }
     try {
       for (const component of relative.split('/')) {
         current = path.join(current, component); const stat = await fs.lstat(current);
@@ -186,8 +193,13 @@ export function createProjectSearch({resolveRoot, readGit, spawn = spawnProcess,
       if (!stat.isFile()) throw fail('Path is not a regular text file', 400, 'NOT_TEXT');
       if (stat.size > limits.maxFileBytes) throw fail('File exceeds the text search size limit', 400, 'FILE_TOO_LARGE');
       if (budget) {
-        if (budget.remaining < stat.size) throw fail('Total text byte limit reached', 400, 'BYTE_BUDGET');
+        await previousBudget; signal.throwIfAborted();
+        if (budget.exhausted || budget.remaining < stat.size) {
+          budget.exhausted = true;
+          throw fail('Total text byte limit reached', 400, 'BYTE_BUDGET');
+        }
         budget.remaining -= stat.size;
+        releaseBudget();
       }
       const entry = await fs.lstat(absolute);
       if (entry.isSymbolicLink() || entry.ino !== stat.ino || entry.dev !== stat.dev || await fs.realpath(absolute) !== absolute) throw fail('Path changed during validation', 409, 'UNSAFE_PATH');
@@ -199,7 +211,7 @@ export function createProjectSearch({resolveRoot, readGit, spawn = spawnProcess,
       let text; try {text = decoder.decode(data);} catch {throw fail('File is not valid UTF-8 text', 400, 'NOT_TEXT');}
       return {absolute, data, text};
     } catch (error) {if (error instanceof SearchError || signal.aborted) throw error; throw fail('Project file is unavailable', 404, 'FILE_UNAVAILABLE');}
-    finally {await handle?.close();}
+    finally {releaseBudget?.(); await handle?.close();}
   }
   function scanArgs(input, paths = ['-']) {
     return ['--no-config', '--engine', 'default', '--json', '--color', 'never', '--regex-size-limit', '1M', '--dfa-size-limit', '4M', ...(input.regex ? [] : ['--fixed-strings']), ...(input.wholeWord ? ['--word-regexp'] : []), input.caseSensitive ? '--case-sensitive' : '--ignore-case', '-e', input.query, '--threads', '1', '--', ...paths];

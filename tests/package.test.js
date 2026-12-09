@@ -11,7 +11,7 @@ const repository = 'https://github.com/luorenyu/dsh-supertools';
 
 test('release identity, public registry, repository and bounded DSH compatibility agree', () => {
   assert.equal(manifest.name, name);
-  assert.equal(manifest.version, '0.2.0');
+  assert.equal(manifest.version, '0.3.0');
   assert.equal(manifest.type, 'module');
   assert.deepEqual(manifest.publishConfig, {access: 'public', registry: 'https://registry.npmjs.org/'});
   assert.equal(manifest.homepage, repository);
@@ -62,11 +62,13 @@ test('npm pack includes the current runtime and all shipped client/host modules 
   }));
   assert.equal(pack.id, name + '@' + manifest.version);
   const expected = [
-    'package.json', 'runtime-0.2.0.js', 'host.js', 'search-core.js', 'client.js',
+    'package.json', 'runtime-0.3.0.js', 'host.js', 'search-core.js', 'client.js',
     'project-search.js', 'project-files.js', 'project-jobs.js', 'project-git.js',
-    'editor-client.js', 'project-dialogs.js', 'project-gesture.js', 'sidebar-locate.js',
+    'editor-client.js', 'project-dialogs.js', 'project-gesture.js', 'sidebar-locate.js', 'settings-panel.js', 'sidebar-beam.js',
     'cordis.patch.yml', 'locale/en.json', 'locale/zh-CN.json', 'icon.svg',
-    'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.en.md', 'CHANGELOG.md',
+    ...['conversation', 'project-files', 'project-content', 'sidebar-unread', 'sidebar-locate', 'git-editor', 'settings'].map(name => 'settings-examples/' + name + '.png'),
+    'settings-examples/sidebar-locate.gif', 'settings-examples/beam.gif', 'demo/motion-capture-evidence.json', 'demo/settings-capture-evidence.json',
+    'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.en.md', 'USAGE.md', 'SAFETY.md', 'CHANGELOG.md',
   ];
   assert.deepEqual(pack.files.map(file => file.path).sort(), expected.sort());
 });

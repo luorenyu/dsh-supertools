@@ -1,6 +1,6 @@
 {
   "name": "@renyuluo/dsh-supertools",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A productivity toolkit for search, projects, editor workflows and Git in DeepSeek Harness.",
   "type": "module",
   "publishConfig": {
@@ -34,7 +34,7 @@
     "dsh": ">=0.2.2-rc.3 <0.2.3"
   },
   "exports": {
-    ".": "./runtime-0.2.0.js",
+    ".": "./runtime-0.3.0.js",
     "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/en.json": "./locale/en.json",
@@ -43,7 +43,7 @@
   },
   "icon": "./icon.svg",
   "files": [
-    "runtime-0.2.0.js",
+    "runtime-0.3.0.js",
     "host.js",
     "search-core.js",
     "project-search.js",
@@ -53,6 +53,13 @@
     "project-dialogs.js",
     "project-gesture.js",
     "sidebar-locate.js",
+    "settings-panel.js",
+    "sidebar-beam.js",
+    "settings-examples/*.png",
+    "settings-examples/sidebar-locate.gif",
+    "settings-examples/beam.gif",
+    "demo/motion-capture-evidence.json",
+    "demo/settings-capture-evidence.json",
     "THIRD_PARTY_NOTICES.md",
     "client.js",
     "cordis.patch.yml",
@@ -60,6 +67,8 @@
     "icon.svg",
     "README.md",
     "README.en.md",
+    "USAGE.md",
+    "SAFETY.md",
     "CHANGELOG.md",
     "LICENSE",
     "project-git.js"
@@ -80,6 +89,6 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check client.js && node --check host.js && node --check search-core.js && node --check project-search.js && node --check project-files.js && node --check project-jobs.js && node --check editor-client.js && node --check project-dialogs.js && node --check project-gesture.js && node --check sidebar-locate.js && node --check runtime-0.2.0.js && node --check project-git.js"
+    "check": "node --check client.js && node --check host.js && node --check search-core.js && node --check project-search.js && node --check project-files.js && node --check project-jobs.js && node --check editor-client.js && node --check project-dialogs.js && node --check project-gesture.js && node --check sidebar-locate.js && node --check settings-panel.js && node --check sidebar-beam.js && node --check runtime-0.3.0.js && node --check project-git.js"
   }
 }

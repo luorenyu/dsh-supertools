@@ -320,6 +320,20 @@ window.__ModuleLoader__.load({
       }
       return style;
     }
+    function createAppearanceStore(storage) {
+      let state = {...readAppearance(storage), error: ''};
+      const listeners = new Set();
+      const publish = next => {state = next; for (const listener of [...listeners]) listener();};
+      return {
+        getSnapshot: () => state,
+        subscribe(listener) {listeners.add(listener); return () => listeners.delete(listener);},
+        set(value) {
+          const next = appearancePrefs(value);
+          publish({...next, error: saveAppearance(storage, next) ? '' : '本次外观已应用，但无法保存；刷新后可能恢复默认。'});
+        },
+        reload() {publish({...readAppearance(storage), error: ''});}
+      };
+    }
     const HISTORY_KEY = 'dsh-deepsearch.search-history.v1';
     function createSearchHistory(storage) {
       const normalize = value => {
@@ -747,7 +761,7 @@ window.__ModuleLoader__.load({
     }
     // Shared by conversation/content/file overlays; no position is ever persisted.
     function createDialogLayout(React, storage) {
-      const h = React.createElement, margin = 16, prefix = 'deepsearch.dialog-layout.v1.', memory = new Map();
+      const h = React.createElement, margin = 16, prefix = 'deepsearch.dialog-layout.v1.', memory = new Map(), resets = new Map();
       const number = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
       const viewport = () => ({width: Math.max(1, number(window.innerWidth, 1024) - margin * 2), height: Math.max(1, number(window.innerHeight, 768) - margin * 2)});
       const clamp = (value, min, max) => Math.max(Math.min(min, max), Math.min(max, value));
@@ -821,6 +835,7 @@ window.__ModuleLoader__.load({
           return () => {observer?.disconnect(); window.removeEventListener('resize', measure);};
         }, [visible, kind, hasSplit, rendered.height]);
         const reset = () => {stop(); update(defaults);};
+        React.useEffect(() => {if (!visible) return; resets.set(kind, reset); return () => {if (resets.get(kind) === reset) resets.delete(kind);};}, [visible, kind, width, height, split, area, rendered.width, rendered.height, rendered.split]);
         const directions = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'];
         const names = {n: '上边', e: '右边', s: '下边', w: '左边', ne: '右上角', se: '右下角', sw: '左下角', nw: '左上角'};
         const handles = directions.map(direction => h('button', {
@@ -874,7 +889,7 @@ window.__ModuleLoader__.load({
           handles, reset, separatorProps, splitStyle: hasSplit ? {'--ds-result-share': rendered.split + '%', '--ds-result-weight': rendered.split + 'fr', '--ds-preview-weight': (100 - rendered.split) + 'fr'} : {}, split: rendered.split};
       }
       const layoutCss = '.deepsearch-resize-handle{position:absolute!important;z-index:5;display:block;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;touch-action:none}.deepsearch-resize-handle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3478f6)!important;outline-offset:-2px}.deepsearch-resize-n,.deepsearch-resize-s{height:7px;left:12px;right:12px;cursor:ns-resize!important}.deepsearch-resize-n{top:0}.deepsearch-resize-s{bottom:0}.deepsearch-resize-e,.deepsearch-resize-w{width:7px;top:12px;bottom:12px;cursor:ew-resize!important}.deepsearch-resize-e{right:0}.deepsearch-resize-w{left:0}.deepsearch-resize-ne,.deepsearch-resize-se,.deepsearch-resize-sw,.deepsearch-resize-nw{width:13px;height:13px}.deepsearch-resize-ne{right:0;top:0;cursor:nesw-resize!important}.deepsearch-resize-se{right:0;bottom:0;cursor:nwse-resize!important}.deepsearch-resize-sw{left:0;bottom:0;cursor:nesw-resize!important}.deepsearch-resize-nw{left:0;top:0;cursor:nwse-resize!important}.deepsearch-panel>.deepsearch-results{flex:1;min-height:0;max-height:none}.deepsearch-panel>.deepsearch-search,.deepsearch-panel>.deepsearch-toolbar,.deepsearch-panel>.deepsearch-footer{flex-shrink:0}.deepsearch-panel>.deepsearch-appearance{flex-shrink:1;min-height:0;overflow:auto}';
-      return {useLayout, css: layoutCss};
+      return {useLayout, css: layoutCss, reset(kind = 'conversation') {if (resets.has(kind)) return resets.get(kind)(); const key = prefix + kind; memory.set(key, {}); try {storage?.removeItem(key);} catch {} }};
     }
     function Icon({folder = false}) {
       return h('svg', {width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true},
@@ -898,9 +913,10 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         let storage; try {storage = window.localStorage;} catch {}
         const dialogLayout = createDialogLayout(React, storage);
+        const appearanceStore = createAppearanceStore(storage);
         const historyStore = createSearchHistory(storage);
         ctx.effect(() => {
-          const reload = event => {if (event.key === HISTORY_KEY || event.key === null) historyStore.reload();};
+          const reload = event => {if (event.key === HISTORY_KEY || event.key === null) historyStore.reload(); if (event.key === APPEARANCE_KEY || event.key === null) appearanceStore.reload();};
           window.addEventListener('storage', reload);
           return () => window.removeEventListener('storage', reload);
         });
@@ -1092,13 +1108,49 @@ window.__ModuleLoader__.load({
             script.src=new URL('api/deepsearch/'+file,document.baseURI).href;script.onload=()=>finish();script.onerror=()=>finish(new Error('项目搜索资源不可用，请刷新插件'));script.__cancel=()=>finish(new Error('插件已关闭'));document.head.appendChild(script);
           }).catch(error=>{auxiliaryLoads.delete(file);throw error;});auxiliaryLoads.set(file,task);return task;
         }
+        let settingsPanel = null, nativeSettingsReady = false, BeamControls = null;
+        const settingsStores = {appearance:appearanceStore, history:historyStore, unread:unreadStore, locator:locatorStore, shortcut:shortcutStore};
+        function NativeSettings() {
+          const Panel = React.useSyncExternalStore(subscribe, () => settingsPanel);
+          return Panel ? h(Panel) : h('p', {role:'status'}, '正在加载 SuperTools 设置…');
+        }
+        ctx.effect(() => {
+          let stopped = false, off, disposeBeam, beamStore, settingsModule;
+          const updatePanel = () => {
+            if (!settingsModule) return;
+            settingsPanel = settingsModule.createPanel(React, settingsStores, () => dialogLayout.reset(), BeamControls, name => new URL('api/deepsearch/settings-examples/' + name + '.png', document.baseURI).href);
+            notify();
+          };
+          const install = module => {
+            if (stopped || disposed) return;
+            settingsModule = module; updatePanel();
+            try {
+              off = ctx.slots.inject('settings.section', () => {
+                const unregister = ctx.slots.register({name:'settings.section', id:'deepsearch-supertools', order:100, label:()=>'Super Tools'}, NativeSettings);
+                nativeSettingsReady = true; notify();
+                return () => {nativeSettingsReady = false; unregister?.(); notify();};
+              });
+            } catch {nativeSettingsReady = false; notify();}
+          };
+          const loadSettings = loadAuxiliary('settings-panel.js','__DeepSearchSettingsPanel');
+          loadSettings.then(install).catch(()=>{});
+          Promise.all([loadSettings, loadAuxiliary('sidebar-beam.js','__DeepSearchSidebarBeam')]).then(([module, beam]) => {
+            if (stopped || disposed) return;
+            beamStore = beam.createPreferenceStore(storage);
+            BeamControls = module.createBeamControls(React, beamStore, beam);
+            disposeBeam = beam.install({ctx, React, store:beamStore}); updatePanel(); notify();
+          }).catch(()=>{});
+          const reloadBeam = event => {if (event.key === 'dsh-deepsearch.sidebar-beam.v1' || event.key === null) beamStore?.reload();};
+          window.addEventListener?.('storage', reloadBeam);
+          return () => {stopped = true; nativeSettingsReady = false; window.removeEventListener?.('storage', reloadBeam); off?.(); disposeBeam?.(); settingsPanel = null; BeamControls = null;};
+        });
         async function openProjectDialog(mode='content') {
           try {
             const id=ctx.uiSession?.adapter?.current?.getSnapshot()?.key;if(!id)throw new Error('请先打开一个项目会话');
             if(!projectDialogs){
               if(!dialogLoading)dialogLoading=loadAuxiliary('project-dialogs.js','__DeepSearchProjectDialogs').then(module=>{
                 if(disposed)throw new Error('插件已关闭');
-                return projectDialogs=module.install({ctx,React,api,search:projectSearch,getEditor:getProjectEditor,gitUI:projectGit,dialogLayout,appearanceStyle,loadAppearance:()=>{try{return appearancePrefs(JSON.parse(storage?.getItem(APPEARANCE_KEY)||'null'));}catch{return appearancePrefs(null);}},baseCss:css + appearanceCss + dialogLayout.css,onShow:()=>{clearIntent();setOpen(false);}});
+                return projectDialogs=module.install({ctx,React,api,search:projectSearch,getEditor:getProjectEditor,gitUI:projectGit,dialogLayout,appearanceStyle,loadAppearance:appearanceStore.getSnapshot,appearanceStore,baseCss:css + appearanceCss + dialogLayout.css,onShow:()=>{clearIntent();setOpen(false);}});
               }).catch(error=>{dialogLoading=undefined;throw error;});
               await dialogLoading;
             }
@@ -1355,13 +1407,10 @@ window.__ModuleLoader__.load({
           const [confirmation, setConfirmation] = React.useState(null), [openError, setOpenError] = React.useState('');
           const selection = React.useRef(null);
           const cancelSelection = () => {selection.current?.cancel?.(); selection.current = null; setConfirmation(null); setOpenError('');};
-          const [appearance, setAppearance] = React.useState(() => {try {return readAppearance(window.localStorage);} catch {return appearancePrefs(null);}});
-          const [settings, setSettings] = React.useState(false), [appearanceError, setAppearanceError] = React.useState('');
-          const updateAppearance = value => {
-            const next = appearancePrefs(value); setAppearance(next);
-            let saved = false; try {saved = saveAppearance(window.localStorage, next);} catch {}
-            setAppearanceError(saved ? '' : '本次外观已应用，但浏览器禁止保存；重新打开后可能恢复默认。');
-          };
+          const appearance = React.useSyncExternalStore(appearanceStore.subscribe, appearanceStore.getSnapshot);
+          const [settings, setSettings] = React.useState(false);
+          const nativeSettings = React.useSyncExternalStore(subscribe, () => nativeSettingsReady);
+          const appearanceError = appearance.error, updateAppearance = appearanceStore.set;
           React.useEffect(() => {
             if (!visible) {setComposing(false); return;}
             setEmptyView(history.defaultHistory ? 'history' : 'recent');
@@ -1506,9 +1555,9 @@ window.__ModuleLoader__.load({
             h('header', {className: 'deepsearch-search'}, h(Icon),
               h('input', {ref: input, value: query, maxLength: 256, placeholder: '搜索对话里的任何一句话…', 'aria-label': '搜索会话正文', role: 'combobox', 'aria-haspopup': showingHistory ? 'grid' : 'listbox', 'aria-expanded': true, 'aria-controls': 'deepsearch-results', 'aria-activedescendant': items[index] ? 'deepsearch-result-' + index : undefined, autoComplete: 'off', spellCheck: false, onChange: event => {cancelSelection(); setQuery(event.target.value);}, onCompositionStart: () => {cancelSelection(); setComposing(true);}, onCompositionEnd: () => setComposing(false)}),
               h('span', {className:'deepsearch-project-entry-wrap'}, h('button', {className: 'deepsearch-project-entry', onClick: () => {try {openProjectSearch();} catch (failure) {setOpenError(failure.message);}}}, '项目内容')),
-              h('button', {className: 'deepsearch-escape', 'aria-expanded': settings, 'aria-controls': 'deepsearch-appearance', onClick: () => setSettings(value => !value)}, '设置'),
+              !nativeSettings && h('button', {className: 'deepsearch-escape', 'aria-expanded': settings, 'aria-controls': 'deepsearch-appearance', onClick: () => setSettings(value => !value)}, '设置'),
               h('button', {className: 'deepsearch-escape', onClick: () => setOpen(false), 'aria-label': '关闭 DSH SuperTools'}, 'esc')),
-            settings && h('div', {className: 'deepsearch-appearance', id: 'deepsearch-appearance', role: 'group', 'aria-label': 'DSH SuperTools 设置'},
+            !nativeSettings && settings && h('div', {className: 'deepsearch-appearance', id: 'deepsearch-appearance', role: 'group', 'aria-label': 'DSH SuperTools 设置'},
               h('button', {type: 'button', className: 'deepsearch-escape', onClick: layout.reset, 'aria-label': '恢复默认窗口大小'}, '重置窗口大小'),
               h('div', {className: 'deepsearch-appearance-controls'}, h('label', null, '背景模式', h('select', {value: appearance.mode, onChange: e => updateAppearance({...appearance, mode:e.target.value})},
                 ...[['glass','毛玻璃'],['theme','跟随 DSH'],['custom','自定义']].map(([value,label]) => h('option',{key:value,value},label)))),
@@ -1531,7 +1580,7 @@ window.__ModuleLoader__.load({
               shortcut.busy && h('p', {role: 'status'}, '正在保存快捷键配置…'),
               !shortcut.supported && h('p', {role: 'status'}, '当前宿主不支持 macOS 桌面快捷键配置，仍可使用 ⌘⇧K / Ctrl⇧K。'),
               shortcut.error && h('p', {role: 'alert'}, shortcut.error),
-              shortcut.recovery && !shortcut.enabled && h('button', {disabled: shortcut.busy, onClick: () => shortcutStore.setEnabled(false)}, '恢复原快捷键绑定')),
+              shortcut.recovery && !shortcut.enabled && h('button', {disabled: shortcut.busy, onClick: () => shortcutStore.setEnabled(false)}, '恢复原快捷键绑定'), BeamControls && h(BeamControls)),
             h('div', {className: 'deepsearch-toolbar'}, h('div', {className: 'deepsearch-tabs', role: 'tablist', 'aria-label': '结果类型'},
               ...[['all', '全部'], ['conversations', '对话'], ['projects', '项目']].map(([value, label]) => h('button', {key: value, role: 'tab', 'aria-selected': tab === value, onClick: () => {cancelSelection(); setTab(value);}}, label))),
               h('select', {'aria-label': '工作区范围', value: workspace, onChange: event => {cancelSelection(); setWorkspace(event.target.value);}}, h('option', {value: ''}, '所有工作区'), ...(catalog.workspaces || []).map(project => h('option', {key: project.id, value: project.id}, project.title)))),
@@ -1539,7 +1588,7 @@ window.__ModuleLoader__.load({
               !request.query && tab !== 'projects' ? h('div', {className:'deepsearch-tabs deepsearch-empty-tabs', role:'tablist', 'aria-label':'起始列表'},
                 ...(history.defaultHistory ? [['history','搜索历史'],['recent','最近对话']] : [['recent','最近对话'],['history','搜索历史']]).map(([value,label]) => h('button', {key:value, type:'button', role:'tab', 'aria-selected':emptyView === value, onClick:() => {cancelSelection(); setEmptyView(value); setIndex(0);}}, label))) : h('span', null, tab === 'projects' ? '匹配项目' : '标题 · 你的输入 · 助手回复'),
               h('div', {className:'deepsearch-caption-options'},
-                h('label', null, h('input', {type:'checkbox', checked:history.defaultHistory, onChange:event => historyStore.setDefault(event.target.checked)}), '默认历史'),
+                !nativeSettings && h('label', null, h('input', {type:'checkbox', checked:history.defaultHistory, onChange:event => historyStore.setDefault(event.target.checked)}), '默认历史'),
                 tab !== 'projects' && h('label', null, h('input', {type: 'checkbox', checked: archived, onChange: event => {cancelSelection(); setArchived(event.target.checked);}}), '含归档'))),
             showingHistory && history.entries.length > 0 && h('div', {className:'deepsearch-history-tools'}, h('button', {type:'button', onClick:() => {historyStore.clear(); setIndex(0); input.current?.focus();}}, '清空搜索历史')),
             history.error && h('div', {className:'deepsearch-warning', role:'status'}, history.error),
@@ -1564,7 +1613,7 @@ window.__ModuleLoader__.load({
             (error || catalogError) && h('div', {className: 'deepsearch-error', role: 'alert'}, error || '目录读取失败：' + catalogError, h('button', {onClick: () => error && displayResult.cursor ? more() : setRetry(value => value + 1)}, '重试')),
             displayResult.warnings?.length > 0 && h('div', {className: 'deepsearch-warning', role: 'status'}, '部分历史读取失败（' + displayResult.warnings.length + '）；当前结果可能不完整。'),
             tab !== 'projects' && displayResult.cursor && h('button', {className: 'deepsearch-more', onClick: more, disabled: busy || result.items.length >= MAX_RESULTS}, result.items.length >= MAX_RESULTS ? '已显示 200 条，请缩小搜索范围' : busy ? '正在继续扫描…' : '继续搜索剩余历史'),
-            h('footer', {className: 'deepsearch-footer'}, h('span', null, h('strong', null, 'DSH SuperTools'), ' 0.2.0 / Harness 效率工具集'),
+            h('footer', {className: 'deepsearch-footer'}, h('span', null, h('strong', null, 'DSH SuperTools'), ' 0.3.0 / Harness 效率工具集'),
               h('span', {role: 'status'}, shortcut.enabled && status.footer === '⌘⇧K / Ctrl⇧K' ? '⌘K · ⌘⇧K / Ctrl⇧K' : status.footer),
               h('span', {className: 'deepsearch-key-hint'}, '↑↓ 选择  ↵ 打开')));
         }

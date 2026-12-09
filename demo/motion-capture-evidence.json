@@ -1,0 +1,279 @@
+{
+  "version": "0.3.0",
+  "provenance": "Fresh isolated headless Chrome / Playwright; actual checkout renderer modules loaded unmodified. Surrounding host markup, theme tokens, workspace tree, stores, conversation/activity and settings state are fictional fixtures; not native DSH host or live status. No model calls, no user desktop content, all network blocked. GIFs are chronological browser screenshots encoded by ffmpeg at 10fps.",
+  "browserVersion": "158.0.8127.108",
+  "playwrightVersion": "1.59.1",
+  "sourceHashes": {
+    "sidebar-locate.js": "24f73d89674602384cbe21a1f446ab6fb9ea74e0bc20ac1c93a51fb661a1559d",
+    "sidebar-beam.js": "7d8f608bcc05c3a482f59b3855740d25fe863627c68b2da822c03d0f67042e2a",
+    "settings-panel.js": "2aef06ebe7d8036960e030bb646633c8b2cedea214cb4beaf4a70da19a403bbd"
+  },
+  "records": [
+    {
+      "name": "sidebar-locate.gif",
+      "width": 800,
+      "height": 470,
+      "duration": "4.000000",
+      "nb_frames": "40",
+      "framesCaptured": 40,
+      "decodedFrameMd5ReportSha256": "a5876754738a00af63b647e214997f25a1a9c2b5b11a1691faa5d721d21a200e",
+      "uniqueScreenshots": 23,
+      "elapsedMs": 4002,
+      "locatorFacts": [
+        {
+          "scroll": 0,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 0,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 0,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 0,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 0,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 27,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 229,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 329,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 403,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 422,
+          "expanded": "false",
+          "highlight": null
+        },
+        {
+          "scroll": 422,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 422,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 422,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 595,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 688,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 723,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": "halo"
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": null
+        },
+        {
+          "scroll": 728,
+          "expanded": "true",
+          "highlight": null
+        }
+      ],
+      "bytes": 152820,
+      "fileSha256": "bd9ecabeddb96c90292bc83b41a216b59b1624af25a72ec9ad633eb5f1c1f051"
+    },
+    {
+      "name": "beam.gif",
+      "width": 800,
+      "height": 470,
+      "duration": "2.500000",
+      "nb_frames": "25",
+      "framesCaptured": 25,
+      "decodedFrameMd5ReportSha256": "c3fd38a1c7e4ef05a42a8ca1376b36e0b4f45d7adfdcde325a34ecef78685507",
+      "uniqueScreenshots": 25,
+      "elapsedMs": 2501,
+      "prefs": {
+        "enabled": true,
+        "composerEnabled": true,
+        "style": "sweep",
+        "speed": 2.5,
+        "intensity": 0.7,
+        "runningColor": "#22d3ee",
+        "approvalColor": "#f59e0b",
+        "errorColor": "#ef4444",
+        "reducedMotion": false
+      },
+      "mounts": [
+        {
+          "state": "running",
+          "target": "session:target",
+          "svg": 1
+        },
+        {
+          "state": "approval",
+          "target": "session:approval",
+          "svg": 1
+        },
+        {
+          "state": "running",
+          "target": "composer",
+          "svg": 1
+        }
+      ],
+      "bytes": 97163,
+      "fileSha256": "74d3d641506ddb8e1a3ced35bc066bd790c1bf2f0b83b70772dd19f0ca5c25a1"
+    },
+    {
+      "name": "settings.png",
+      "width": 800,
+      "height": 1250,
+      "text": "DSH SuperTools\n会话搜索\n项目与文件\n侧栏增强\n流光效果\n窗口外观\n关于\n流光效果\n侧栏会话流光\n开\n输入框流光\n开\n\n在支持的宿主中，根据原生会话状态显示侧栏会话行和当前输入框的边缘流光，不替代原生状态标记。两个位置可独立开关。\n\n样式\n环绕扫光\n边缘脉冲\n静态辉光\n动画周期 2.5 秒\n强度 70%\n运行颜色\n待审批颜色\n减少动态效果\n关\n\n模拟预览（非真实会话；不受开关影响）\n\n侧栏会话行预览\n正在运行\n等待审批\n空闲\n输入框预览\n正在运行\n等待审批\n空闲\n恢复默认流光设置",
+      "bytes": 94565,
+      "fileSha256": "23280a95d2f9a485231e8e7609ed31d394b754b532d28167f57a05d32dbbd358"
+    }
+  ],
+  "blocked": [],
+  "errors": []
+}

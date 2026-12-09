@@ -2,7 +2,7 @@ import {constants} from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto';
-import {SearchError} from './search-core.js?deepsearch=0.2.0';
+import {SearchError} from './search-core.js?deepsearch=0.3.0';
 import {relativeFile, protectedFile, inside} from './project-search.js';
 
 export const EDITOR_MAX_FILE_BYTES = 512 * 1024;
